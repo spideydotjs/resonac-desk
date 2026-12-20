@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Resona
+Comment=YouTube Music, native on Linux
+Exec=resona %u
+Icon=resona
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=resona
+MimeType=x-scheme-handler/resona;

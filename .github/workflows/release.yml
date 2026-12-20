@@ -1,0 +1,158 @@
+name: Build and Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  QT_VERSION: "6.8.3"
+
+jobs:
+  build-linux:
+    name: Linux (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build pkg-config \
+            libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev \
+            libfontconfig1-dev libfreetype6-dev libx11-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libxcb-cursor0 \
+            libpulse-dev
+
+      - name: Install Qt ${{ env.QT_VERSION }}
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          modules: qtmultimedia qtshadertools
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=OFF \
+            -DCMAKE_INSTALL_PREFIX=dist/resonac
+
+      - name: Build
+        run: cmake --build build --target resona -j$(nproc)
+
+      - name: Install & Package
+        run: |
+          cmake --install build
+          tar -C dist -czf resonac-linux-x86_64.tar.gz resonac
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: resonac-linux-x86_64
+          path: resonac-linux-x86_64.tar.gz
+
+  build-windows:
+    name: Windows (x86_64)
+    runs-on: windows-latest
+    # Currently non-blocking: CMakeLists.txt and src/ still use Linux-only APIs
+    # (Qt6::DBus/MPRIS, POSIX unistd.h, PipeWire/PulseAudio outputtap).
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt ${{ env.QT_VERSION }}
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          modules: qtmultimedia qtshadertools
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DBUILD_TESTING=OFF `
+            -DCMAKE_INSTALL_PREFIX=dist/resonac
+
+      - name: Build
+        run: cmake --build build --target resona
+
+      - name: Deploy & Package
+        shell: pwsh
+        run: |
+          cmake --install build
+          windeployqt --qmldir qml dist/resonac/bin/resona.exe
+          Compress-Archive -Path dist/resonac -DestinationPath resonac-windows-x86_64.zip
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: resonac-windows-x86_64
+          path: resonac-windows-x86_64.zip
+
+  build-macos:
+    name: macOS
+    runs-on: macos-latest
+    # Currently non-blocking: CMakeLists.txt and src/ still use Linux-only APIs
+    # (Qt6::DBus/MPRIS, POSIX/PulseAudio outputtap, pack-relative-relocs).
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt ${{ env.QT_VERSION }}
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          modules: qtmultimedia qtshadertools
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=OFF \
+            -DCMAKE_INSTALL_PREFIX=dist/resonac
+
+      - name: Build
+        run: cmake --build build --target resona -j$(sysctl -n hw.ncpu)
+
+      - name: Deploy & Package
+        run: |
+          cmake --install build
+          tar -C dist -czf resonac-macos.tar.gz resonac
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: resonac-macos
+          path: resonac-macos.tar.gz
+
+  release:
+    name: Publish Release
+    needs: [build-linux, build-windows, build-macos]
+    if: always() && needs.build-linux.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Resonac {0}', github.ref_name) || 'Resonac (latest main)' }}
+          target_commitish: ${{ github.sha }}
+          draft: false
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          generate_release_notes: true
+          files: |
+            artifacts/*
