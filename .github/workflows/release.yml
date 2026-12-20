@@ -61,7 +61,6 @@ jobs:
   build-windows:
     name: Windows (x86_64)
     runs-on: windows-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -100,9 +99,7 @@ jobs:
 
   build-macos:
     name: macOS
-    runs-on: macos-latest
-    # Currently non-blocking: CMakeLists.txt and src/ still use Linux-only APIs
-    # (Qt6::DBus/MPRIS, POSIX/PulseAudio outputtap, pack-relative-relocs).
+    runs-on: macos-15
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
