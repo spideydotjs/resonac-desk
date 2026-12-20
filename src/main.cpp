@@ -2,7 +2,9 @@
 #include "rowselection.h"
 #include "desktoptheme.h"
 #include "freedmemory.h"
+#ifdef SUNG_HAS_DBUS
 #include "mpris.h"
+#endif
 #include "roundedart.h"
 #include "motionbackdrop.h"
 #include "windowresources.h"
@@ -33,7 +35,9 @@
 #include <QStandardPaths>
 #include <QSvgRenderer>
 #include <QTimer>
+#ifdef Q_OS_UNIX
 #include <unistd.h>
+#endif
 #ifdef SUNG_DIAGNOSTICS
 #include "uitest.h"
 #include <QElapsedTimer>
@@ -130,8 +134,13 @@ int main(int argc, char **argv) {
     fprintf(stdout, "Resonac 0.12.0\n");
     return 0;
   }
+#ifdef Q_OS_UNIX
+  const QString instanceId = "resona-" + QString::number(getuid());
+#else
+  const QString instanceId = "resona-" + qEnvironmentVariable("USERNAME", "user");
+#endif
   QLocalSocket peer;
-  peer.connectToServer("resona-" + QString::number(getuid()));
+  peer.connectToServer(instanceId);
   if (!args.contains("--isolated") && peer.waitForConnected(120)) {
     peer.write(args.size() > 1 ? args.last().toUtf8() : QByteArray("raise"));
     peer.flush();
@@ -140,9 +149,9 @@ int main(int argc, char **argv) {
   }
   QLocalServer server;
   if (!args.contains("--isolated")) {
-    QLocalServer::removeServer("resona-" + QString::number(getuid()));
+    QLocalServer::removeServer(instanceId);
     server.setSocketOptions(QLocalServer::UserAccessOption);
-    server.listen("resona-" + QString::number(getuid()));
+    server.listen(instanceId);
   }
   QQuickStyle::setStyle("Basic");
   QFont font(QFontDatabase::families().contains("Google Sans Flex")
@@ -188,11 +197,13 @@ int main(int argc, char **argv) {
   QObject::connect(&backend,&Backend::videoCoversChanged,&app,[]{RoundedArt::refreshFrames();});
   QObject::connect(backend.server(),&MusicServer::accountChanged,&app,[]{RoundedArt::clearCaches();});
   QObject::connect(&backend,&Backend::artworkCacheCleared,&app,[]{RoundedArt::clearCaches();});
+#ifdef SUNG_HAS_DBUS
   bool exposeMpris = !args.contains("--isolated");
 #ifdef SUNG_DIAGNOSTICS
   exposeMpris = exposeMpris || args.contains("--mpris-test");
 #endif
   if (exposeMpris) registerMpris(&backend);
+#endif
   engine.rootContext()->setContextProperty("windowResources", &windowResources);
   engine.addImageProvider("symbols", new Symbols);
   engine.rootContext()->setContextProperty("app", &backend);

@@ -61,11 +61,12 @@ jobs:
   build-windows:
     name: Windows (x86_64)
     runs-on: windows-latest
-    # Currently non-blocking: CMakeLists.txt and src/ still use Linux-only APIs
-    # (Qt6::DBus/MPRIS, POSIX unistd.h, PipeWire/PulseAudio outputtap).
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
 
       - name: Install Qt ${{ env.QT_VERSION }}
         uses: jurplel/install-qt-action@v4

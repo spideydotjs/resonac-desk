@@ -28,9 +28,11 @@
 #include <QStandardPaths>
 #include <QUrlQuery>
 #include <QUuid>
+#ifndef Q_OS_WIN
 #include <signal.h>
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 
 static QString dataPath() {
   return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -212,8 +214,12 @@ void Backend::cancel(const QString &channel) {
   p->disconnect(this);
   for(auto timer:p->findChildren<QTimer*>()) timer->stop();
   connect(p,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),p,&QObject::deleteLater);
+#ifndef Q_OS_WIN
   if(p->processId()>0) ::kill(-p->processId(),SIGKILL);
   if(p->state()==QProcess::Starting) connect(p,&QProcess::started,p,[p]{if(p->processId()>0)::kill(-p->processId(),SIGKILL);p->kill();});
+#else
+  p->kill();
+#endif
   p->kill();
   if(p->state()==QProcess::NotRunning)p->deleteLater();
 }
@@ -224,7 +230,9 @@ void Backend::request(const QString &channel, QVariantMap args, Callback done, s
   // when cancel() disconnects the backend callback while killing its process group.
   if(lifetime) connect(p,&QObject::destroyed,[lifetime]{});
   m_processes.insert(channel, p);
+#ifndef Q_OS_WIN
   p->setChildProcessModifier([] { ::setsid(); });
+#endif
   QString helper = qEnvironmentVariable("RESONA_HELPER");
   if (helper.isEmpty())
     helper = qEnvironmentVariable("SUNG_HELPER");
