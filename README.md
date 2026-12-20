@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/readme-now-playing.png" alt="Resonac playing a song with ambient artwork and Visualizer" width="100%">
+<img src="screenshots/home.png" alt="Resonac Home view with featured vinyl card, smart recommendations, and Now playing panel" width="100%">
 
 <br>
 
@@ -18,9 +18,36 @@ Free, open-source Material 3 desktop music player built with C++20 and Qt 6 Quic
 ![Qt 6](https://img.shields.io/badge/Qt-6.8%2B-41CD52?style=flat-square)
 [![Sponsor](https://img.shields.io/badge/Sponsor-spideydotjs-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/spideydotjs)
 
-[Website](https://resonacmusic.tech) · [Releases](https://github.com/spideydotjs/resonac-desk/releases) · [Terminal Edition (CLI)](https://github.com/spideydotjs/resonacmusic) · [Install](#install) · [Features](#features) · [Development](#development)
+[Website](https://resonacmusic.tech) · [Releases](https://github.com/spideydotjs/resonac-desk/releases) · [Terminal Edition (CLI)](https://github.com/spideydotjs/resonacmusic) · [Screenshots](#screenshots) · [Install](#install) · [Features](#features) · [Development](#development)
 
 </div>
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/lyrics.png" alt="Immersive split player with synced lyrics" width="100%"><br>
+      <sub><b>Immersive Synced Lyrics</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/home-dynamic-accent.png" alt="Home view with dynamic artwork-derived blue accent" width="100%"><br>
+      <sub><b>Dynamic Artwork Accents</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/search.png" alt="Search view with live track results" width="100%"><br>
+      <sub><b>Search &amp; Playing Indicator</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/library.png" alt="Library view with liked songs, playlists, and server tabs" width="100%"><br>
+      <sub><b>Library &amp; Music Server</b></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

@@ -14,6 +14,7 @@
 !/tests/
 !/assets/
 !/licenses/
+!/screenshots/
 
 /src/*
 !/src/*.cpp
