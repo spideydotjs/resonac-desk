@@ -25,7 +25,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake ninja-build pkg-config \
+            cmake ninja-build pkg-config curl file \
             libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev \
             libfontconfig1-dev libfreetype6-dev libx11-dev \
             libxkbcommon-dev libxkbcommon-x11-dev libxcb-cursor0 \
@@ -47,16 +47,38 @@ jobs:
       - name: Build
         run: cmake --build build --target resona -j$(nproc)
 
-      - name: Install & Package
+      - name: Install & Package tar.gz
         run: |
           cmake --install build
           tar -C dist -czf resonac-linux-x86_64.tar.gz resonac
 
-      - name: Upload Linux artifact
+      - name: Build AppImage
+        run: |
+          mkdir -p AppDir/usr
+          cp -r dist/resonac/* AppDir/usr/
+          curl -fsSL -o linuxdeploy-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -fsSL -o linuxdeploy-plugin-qt-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage linuxdeploy-plugin-qt-x86_64.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 \
+          QMAKE="${QT_ROOT_DIR}/bin/qmake" \
+          QML_SOURCES_PATHS="${PWD}/qml" \
+          OUTPUT="Resonac-x86_64.AppImage" \
+          ./linuxdeploy-x86_64.AppImage \
+            --appdir AppDir \
+            --desktop-file AppDir/usr/share/applications/resona.desktop \
+            --icon-file AppDir/usr/share/icons/hicolor/512x512/apps/resona.png \
+            --plugin qt \
+            --output appimage
+
+      - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
         with:
           name: resonac-linux-x86_64
-          path: resonac-linux-x86_64.tar.gz
+          path: |
+            resonac-linux-x86_64.tar.gz
+            Resonac-x86_64.AppImage
 
   build-windows:
     name: Windows (x86_64)
@@ -84,23 +106,51 @@ jobs:
       - name: Build
         run: cmake --build build --target resona
 
-      - name: Deploy & Package
+      - name: Deploy & Package ZIP
         shell: pwsh
         run: |
           cmake --install build
           windeployqt --qmldir qml dist/resonac/bin/resona.exe
           Compress-Archive -Path dist/resonac -DestinationPath resonac-windows-x86_64.zip
 
-      - name: Upload Windows artifact
+      - name: Build MSI
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          @'
+          <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+            <Package Name="Resonac" Manufacturer="spideydotjs" Version="0.12.0" UpgradeCode="6A7E4C91-5B22-4D3A-9C1F-8E2B4F1A0D73">
+              <MajorUpgrade DowngradeErrorMessage="A newer version of Resonac is already installed." />
+              <MediaTemplate EmbedCab="yes" />
+              <StandardDirectory Id="ProgramFiles64Folder">
+                <Directory Id="INSTALLFOLDER" Name="Resonac">
+                  <Component Id="MainExecutable" Guid="B3E9F4A2-7D18-4B6C-A954-2C8E1D0F7A61">
+                    <File Id="ResonacExe" Source="dist\resonac\bin\resona.exe" KeyPath="yes">
+                      <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Resonac" WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+                    </File>
+                  </Component>
+                </Directory>
+              </StandardDirectory>
+              <Feature Id="Main" Title="Resonac" Level="1">
+                <ComponentRef Id="MainExecutable" />
+                <Files Directory="INSTALLFOLDER" Include="dist\resonac\**" Exclude="dist\resonac\bin\resona.exe" />
+              </Feature>
+            </Package>
+          </Wix>
+          '@ | Set-Content -Path resonac.wxs -Encoding utf8
+          wix build resonac.wxs -arch x64 -o Resonac-x86_64.msi
+
+      - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
           name: resonac-windows-x86_64
-          path: resonac-windows-x86_64.zip
+          path: |
+            resonac-windows-x86_64.zip
+            Resonac-x86_64.msi
 
   build-macos:
     name: macOS
     runs-on: macos-15
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -120,16 +170,42 @@ jobs:
       - name: Build
         run: cmake --build build --target resona -j$(sysctl -n hw.ncpu)
 
-      - name: Deploy & Package
+      - name: Deploy & Package tar.gz + DMG
         run: |
           cmake --install build
           tar -C dist -czf resonac-macos.tar.gz resonac
 
-      - name: Upload macOS artifact
+          mkdir -p dist/dmg/Resonac.app/Contents/MacOS dist/dmg/Resonac.app/Contents/Resources
+          cp dist/resonac/bin/resona dist/dmg/Resonac.app/Contents/MacOS/Resonac
+          cp -r helper dist/dmg/Resonac.app/Contents/Resources/helper
+          cp assets/resona.png dist/dmg/Resonac.app/Contents/Resources/resona.png
+          cat > dist/dmg/Resonac.app/Contents/Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>Resonac</string>
+            <key>CFBundleIdentifier</key><string>tech.resonacmusic.resonac</string>
+            <key>CFBundleName</key><string>Resonac</string>
+            <key>CFBundleDisplayName</key><string>Resonac</string>
+            <key>CFBundleVersion</key><string>0.12.0</string>
+            <key>CFBundleShortVersionString</key><string>0.12.0</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          "${QT_ROOT_DIR}/bin/macdeployqt" dist/dmg/Resonac.app -qmldir=qml
+          ln -s /Applications dist/dmg/Applications
+          hdiutil create -volname "Resonac" -srcfolder dist/dmg -ov -format UDZO Resonac-macOS.dmg
+
+      - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
         with:
           name: resonac-macos
-          path: resonac-macos.tar.gz
+          path: |
+            resonac-macos.tar.gz
+            Resonac-macOS.dmg
 
   release:
     name: Publish Release
