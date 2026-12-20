@@ -31,9 +31,13 @@ set_target_properties(resona PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_
 # back to. Its bytecode costs less than the source it replaces.
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 set_target_properties(resona PROPERTIES QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode")
-# DISCARD_QML_CONTENTS drops the QML source from the resource. The engine runs
-# the compiled units, so the text was only ever a fallback nothing reaches.
-qt_add_qml_module(resona URI SungUi VERSION 1.0 NO_PLUGIN NO_RESOURCE_TARGET_PATH DISCARD_QML_CONTENTS RESOURCE_PREFIX "/"
+# DISCARD_QML_CONTENTS drops the QML source from the resource (Qt 6.9+). The
+# engine runs the compiled units, so the text was only ever a fallback nothing reaches.
+set(RESONAC_QML_OPTIONS "")
+if(Qt6_VERSION VERSION_GREATER_EQUAL 6.9)
+ set(RESONAC_QML_OPTIONS DISCARD_QML_CONTENTS)
+endif()
+qt_add_qml_module(resona URI SungUi VERSION 1.0 NO_PLUGIN NO_RESOURCE_TARGET_PATH ${RESONAC_QML_OPTIONS} RESOURCE_PREFIX "/"
  QML_FILES qml/MCaret.qml qml/MFocusRing.qml qml/MDockedToolbar.qml qml/MCheckbox.qml qml/MRadioButton.qml qml/MExposedDropdown.qml qml/MCard.qml qml/MBottomSheet.qml qml/MShape.qml qml/MRichTooltip.qml qml/MTooltip.qml qml/MDragHandle.qml qml/MWavyProgress.qml qml/MAppBarRow.qml qml/MElevation.qml qml/MBadge.qml qml/MNavigationBar.qml qml/MNavigationDrawer.qml qml/NavigationRail.qml qml/MPullToRefresh.qml qml/MCarousel.qml qml/MButtonGroup.qml qml/SpectrumRing.qml qml/PosterLine.qml qml/MFabMenu.qml qml/MSplitButton.qml qml/PlaylistVersions.qml qml/ListeningStats.qml qml/ListeningCalendar.qml qml/SingAlong.qml qml/ArtistHero.qml qml/NavigationTransition.qml qml/MSettingRow.qml qml/Onboarding.qml qml/AmbientBackdrop.qml qml/MotionScene.qml qml/ImmersiveCoverflow.qml qml/AccentPicker.qml qml/PlaybackHud.qml qml/VolumeControl.qml qml/ViewLayoutDialog.qml qml/HomeEditor.qml qml/OutputPicker.qml qml/ListeningSessions.qml qml/PlaylistCoverDialog.qml qml/CommandPalette.qml qml/ArtworkControls.qml qml/MatchText.qml qml/PlayingIndicator.qml qml/TrackPresentation.qml qml/PlaylistCover.qml qml/CatalogSkeleton.qml qml/SmartPlaylistDialog.qml qml/TrackDetailsDialog.qml qml/ShortcutHelp.qml qml/MScrollBar.qml qml/MSmoothWheel.qml qml/MTextField.qml qml/MSearchField.qml qml/MSegmentedControl.qml qml/ServerConnection.qml qml/ServerToolbar.qml qml/MChip.qml qml/LibraryTabs.qml qml/MLoadingIndicator.qml qml/TrackList.qml qml/SelectionBar.qml qml/FileDialogs.qml qml/SettingSlider.qml qml/LyricsView.qml qml/ImmersivePlayer.qml qml/MiniPlayer.qml qml/MMenu.qml qml/MMenuItem.qml qml/MDivider.qml qml/MDialog.qml qml/MSwitch.qml qml/Main.qml qml/Theme.qml qml/Icon.qml qml/MButton.qml qml/MNavigationItem.qml qml/SungText.qml qml/ArtworkViewer.qml qml/PlaybackGlyph.qml qml/Artwork.qml qml/TrackRow.qml qml/ArtCard.qml qml/SeekBar.qml)
 qt_add_shaders(resona glass PREFIX "/" FILES qml/glass.frag qml/lava.frag qml/mini_glass.frag)
 file(GLOB icons CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" assets/icons/*.svg)
