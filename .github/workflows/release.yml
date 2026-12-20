@@ -133,7 +133,9 @@ jobs:
               </StandardDirectory>
               <Feature Id="Main" Title="Resonac" Level="1">
                 <ComponentRef Id="MainExecutable" />
-                <Files Directory="INSTALLFOLDER" Include="dist\resonac\**" Exclude="dist\resonac\bin\resona.exe" />
+                <Files Directory="INSTALLFOLDER" Include="dist\resonac\**">
+                  <Exclude Files="dist\resonac\bin\resona.exe" />
+                </Files>
               </Feature>
             </Package>
           </Wix>
