@@ -70,7 +70,7 @@ tar -xzf resonac-linux-x86_64.tar.gz
 ./resonac/bin/resona
 ```
 
-> **Windows & macOS:** Release workflow jobs are wired up in [`.github/workflows/release.yml`](.github/workflows/release.yml) and currently non-blocking while Linux-only integrations (`Qt6::DBus`/MPRIS, POSIX `unistd.h`, `parec` audio tap) are being ported.
+> **Windows & macOS:** Release jobs are not supported while Linux-only integrations (`Qt6::DBus`/MPRIS, POSIX `unistd.h`, `parec` audio tap) remain. The Windows job is skipped; macOS is still non-blocking.
 
 ### CachyOS / Arch Linux (build & install)
 

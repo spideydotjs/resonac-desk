@@ -60,10 +60,8 @@ jobs:
 
   build-windows:
     name: Windows (x86_64)
+    if: false # Linux-only integrations have not been ported
     runs-on: windows-latest
-    # Currently non-blocking: CMakeLists.txt and src/ still use Linux-only APIs
-    # (Qt6::DBus/MPRIS, POSIX unistd.h, PipeWire/PulseAudio outputtap).
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
